@@ -1,0 +1,27 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>لوحة التحكم</title>
+<style>body{font:15px system-ui,sans-serif;background:#10201d;color:#eee;max-width:820px;margin:auto;padding:16px}input,select,textarea,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #456;background:#fff;color:#111;margin:3px}button{background:#d9b46a;cursor:pointer;border:0}textarea{width:95%}details{background:#1a2f2b;border-radius:12px;padding:12px;margin:10px 0}summary{cursor:pointer;font-weight:700}img{height:60px;vertical-align:middle}td{padding:4px 10px;border-bottom:1px solid #345}</style>
+<h2>لوحة التحكم</h2><form id="login"><input id="code" type="password" placeholder="الرمز السري" required><button>دخول</button></form><div id="app"></div><p id="msg" role="status" style="position:sticky;bottom:8px;background:#000a;padding:8px;border-radius:8px"></p>
+<script>
+const $=s=>document.querySelector(s),say=t=>$('#msg').textContent=t;
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const api=async(u,o)=>{const r=await fetch(u,o),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'خطأ '+r.status);return d};
+let C,D;
+const sec=(t,...k)=>$('#app').appendChild(el('details',{},el('summary',{textContent:t}),...k));
+const field=(label,obj,key)=>el('p',{},label+' ',el('input',{value:obj[key]||'',oninput:e=>obj[key]=e.target.value}));
+function pairs(obj,hint,make){const box=el('div'),draw=()=>{box.replaceChildren(...Object.entries(obj).map(([k,v])=>el('p',{},k+' : '+v+' ',el('button',{textContent:'حذف',onclick:()=>{delete obj[k];draw()}}))))};draw();const key=el('input',{placeholder:hint}),val=make();return el('div',{},box,key,val,el('button',{textContent:'إضافة',onclick:()=>{if(key.value.trim()){obj[key.value.trim()]=val.value;draw();key.value=''}}}))}
+const upload=(name,accept)=>el('input',{type:'file',accept,onchange:async e=>{const f=e.target.files[0];if(!f)return;say('جارٍ الرفع…');try{await api('api/file?name='+encodeURIComponent(name),{method:'PUT',body:f});say('تم الرفع')}catch(x){say(x.message)}}});
+const reset=name=>el('button',{textContent:'استرجاع الأصلي',onclick:async()=>{await api('api/file?name='+encodeURIComponent(name),{method:'DELETE'});say('تم الاسترجاع')}});
+async function load(){D=await api('api/admin');C=D.content;$('#login').hidden=true;$('#app').replaceChildren();
+sec('الإعدادات العامة',field('اسم المشروع',C,'name'),field('الاسم بالإنكليزية',C,'nameEn'),field('واتساب (مثال 9647700000000)',C,'whatsapp'));
+sec('حالة الطوابق (برج-طابق)',pairs(C.floorStatus,'3-5',()=>el('select',{},...[['available','متاح'],['reserved','محجوز'],['sold','مباع']].map(([v,t])=>el('option',{value:v,textContent:t})))));
+sec('الأسعار (برج-طابق-رمز الشقة)',pairs(C.prices,'3-10-A-102',()=>el('input',{placeholder:'185,000 $'})));
+const def=[[130,16],[67,46],[9,45],[-49,47],[-109,46],[-168,55],[81,-14],[25,-28],[-38,-19],[-99,-27],[-160,-16]];
+sec('مواقع الأبراج (س، ع)',...def.map((d,i)=>{const v=C.towers[i]||d;return el('p',{},'برج '+(i+1)+' ',...[0,1].map(j=>el('input',{type:'number',value:v[j],style:'width:90px',oninput:e=>{C.towers=def.map((q,n)=>(C.towers[n]||q).slice());C.towers[i][j]=+e.target.value}})))}));
+sec('نصوص الموقع',...D.texts.map(t=>el('textarea',{rows:t.length>60?3:1,value:C.texts[t]??t,oninput:e=>{e.target.value===t?delete C.texts[t]:C.texts[t]=e.target.value}})));
+sec('الصور',...D.images.map(n=>el('p',{},el('img',{src:'img/'+n,loading:'lazy'}),' '+n+' ',upload('img/'+n,'image/*'),reset('img/'+n))));
+sec('السماء الافتراضية (HDR)',upload('sky.hdr','.hdr'),reset('sky.hdr'),el('p',{textContent:D.sky?'توجد سماء مرفوعة':'السماء الأصلية'}));
+sec('طلبات الزوار ('+D.leads.length+')',el('table',{},...D.leads.map(l=>el('tr',{},...[l.at.slice(0,10),l.name,l.phone,l.interest].map(x=>el('td',{textContent:x}))))));
+$('#app').appendChild(el('button',{textContent:'حفظ التغييرات',onclick:async()=>{try{await api('api/content',{method:'PUT',body:JSON.stringify(C)});say('تم الحفظ. حدّث صفحة الموقع لترى التغيير.')}catch(x){say(x.message)}}}))}
+$('#login').onsubmit=async e=>{e.preventDefault();try{await api('api/login',{method:'POST',body:JSON.stringify({code:$('#code').value})});say('');await load()}catch(x){say(x.message)}};
+load().catch(()=>{});
+</script></html>
