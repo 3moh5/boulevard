@@ -6,6 +6,4 @@
 5. في Settings ثم Networking اضغط Generate Domain.
 6. لوحة التحكم: عنوان موقعك ثم /admin
 
-السماء: من قسم «السماء» في اللوحة اختر سماءً جاهزة أو ارفع HDR / JPG / PNG ثم اضغط «حفظ ونشر».
-
 بدون GitHub: ثبّت Railway CLI ثم من داخل المجلد: railway login ثم railway init ثم railway up
